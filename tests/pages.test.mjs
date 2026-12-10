@@ -11,7 +11,7 @@ test('pages have their own content and navigation points to documents; only acco
   for(const a of doc.querySelectorAll('#mainNav a'))assert.ok(!a.getAttribute('href').startsWith('#'),page+' '+a.textContent);
   const ids=[...doc.querySelectorAll('[id]')].map(e=>e.id);assert.equal(ids.length,new Set(ids).size,page);
   assert.equal(Boolean(doc.querySelector('#memberPanel')),page==='cuenta.html',page);
-  assert.equal(Boolean(doc.querySelector('script[src="app.js"]')),page==='cuenta.html',page);
+  assert.equal(Boolean(doc.querySelector('script[src^="app.js"]')),page==='cuenta.html',page);
   dom.window.close();
  }
 });
