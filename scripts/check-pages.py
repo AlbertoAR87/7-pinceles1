@@ -12,7 +12,7 @@ class Page(HTMLParser):
         if tag=='h1':self.h1+=1
         if tag=='nav':self.in_nav=True
         if tag=='a':self.links.append((a.get('href',''),self.in_nav))
-        if tag=='script':self.scripts.append(a.get('src',''))
+        if tag=='script':self.scripts.append(urlparse(a.get('src','')).path)
     def handle_endtag(self,tag):
         if tag=='nav':self.in_nav=False
 
