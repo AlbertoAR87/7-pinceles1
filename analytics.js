@@ -3,7 +3,7 @@
   const key = '7p-analytics-consent-v1';
   const lifetime = 180 * 24 * 60 * 60 * 1000;
   // Authentication URLs must never load a third-party tag, even after Auth removes the token.
-  const sensitive = !!location.search || (!!location.hash && !/^#(inicio|contenido|mision|actividades|evento|asociados|transparencia|contacto)$/.test(location.hash));
+  const sensitive = location.pathname.endsWith('/cuenta.html') || !!location.search || (!!location.hash && !/^#(inicio|contenido|mision|actividades|evento|asociados|transparencia|contacto)$/.test(location.hash));
   const production = location.hostname === 'sietepinceles.es';
   let started = false;
   let choice = null;
@@ -89,3 +89,4 @@
   if (choice === 'accepted') start();
   else eraseCookies();
 })();
+

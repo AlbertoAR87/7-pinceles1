@@ -75,7 +75,7 @@
       const fallback = document.querySelector('[data-copy-news-fallback]');
       copyNews.disabled = true;
       try {
-        await navigator.clipboard.writeText('https://sietepinceles.es/#newsHeading');
+        await navigator.clipboard.writeText('https://sietepinceles.es/actualidad.html#newsHeading');
         fallback.hidden = true;
         status.textContent = 'Enlace copiado. Ya puedes pegarlo donde quieras compartirlo.';
       } catch {
@@ -164,7 +164,7 @@
   if (!share || !copy) return;
   const status = document.querySelector('[data-share-event-status]');
   const fallback = document.querySelector('[data-share-event-fallback]');
-  const url = 'https://sietepinceles.es/#evento';
+  const url = 'https://sietepinceles.es/evento.html';
   share.hidden = false; copy.hidden = false;
   async function copyLink() {
     try {
@@ -195,3 +195,4 @@
   share.addEventListener('click', () => { void act(true); });
   copy.addEventListener('click', () => { void act(false); });
 })();
+

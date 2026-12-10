@@ -1,0 +1,15 @@
+html{scroll-behavior:auto}
+main{min-height:55vh}
+.home-links a.card{text-decoration:none;color:inherit;transition:border-color .2s,transform .2s}
+.home-links a.card:hover{transform:translateY(-3px);border-color:#dfc18d}
+.participant-list{display:grid;gap:1rem}
+.participant-list fieldset,.preinscription-form>fieldset{min-width:0;border:1px solid #8a967a66;padding:1.2rem;border-radius:.6rem;display:grid;gap:.8rem}
+.preinscription-form legend{padding:0 .4rem;font-weight:600}
+.preinscription-form input,.preinscription-form textarea,.preinscription-form select{max-width:100%;width:100%;box-sizing:border-box}
+.preinscription-form input[type=checkbox]{width:auto}
+.preinscription-form h4{margin-top:1.5rem;font-size:1.15rem}
+.preinscription-form [hidden]{display:none!important}
+.event-year{font-size:clamp(.9rem,2vw,1.3rem)!important;overflow-wrap:anywhere}
+.member-panel{min-width:0}
+.admin-card p{overflow-wrap:anywhere;white-space:pre-wrap}
+@media(min-width:900px){body:has(#asociados) .member-layout{grid-template-columns:1fr}body:has(#asociados) .member-panel{grid-column:1/-1}}
