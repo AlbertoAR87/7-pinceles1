@@ -1,5 +1,6 @@
 html{scroll-behavior:auto}
 main{min-height:55vh}
+.home-page main>.section:not(.hero) h1{font-family:Georgia,serif;font-size:clamp(2rem,4.6vw,4.4rem);line-height:1.07;letter-spacing:-.03em}
 .home-links a.card{text-decoration:none;color:inherit;transition:border-color .2s,transform .2s}
 .home-links a.card:hover{transform:translateY(-3px);border-color:#dfc18d}
 .participant-list{display:grid;gap:1rem}
