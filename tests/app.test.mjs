@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 
-const html = await readFile('index.html', 'utf8');
+const html = await readFile('cuenta.html', 'utf8');
 const calendarSource = (await readFile('calendar.js', 'utf8')).replace('export function', 'function');
 const adminSource = (await readFile('admin.js', 'utf8')).replaceAll('export function', 'function');
 const preSource = (await readFile('preinscripcion.js','utf8')).replaceAll('export function','function');
-const source = preSource + '\n' + adminSource + '\n' + calendarSource + '\n' + (await readFile('app.js', 'utf8'))
+const formSource = (await readFile('preinscription-form.js','utf8')).replaceAll('export ', '');
+const source = (formSource + '\n' + preSource + '\n' + adminSource + '\n' + calendarSource + '\n' + (await readFile('app.js', 'utf8')))
   .replace(/^import .*?;\r?\n/gm, '')
   .replace(/const supabase = createClient\([\s\S]*?\n\}\);/, 'const supabase = window.testClient;');
 const wait = () => new Promise(resolve => setTimeout(resolve, 15));
@@ -205,3 +206,4 @@ test('profile update sends editable fields and updates greeting', async () => {
   assert.deepEqual(Object.keys(call.payload).sort(),['city','full_name','phone']);
   assert.equal(t.$('#memberGreeting').textContent,'Hola, Nombre'); t.dom.window.close();
 });
+
