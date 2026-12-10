@@ -59,7 +59,16 @@ begin
   if n<1 or n>30 then raise exception 'Indica entre 1 y 30 participantes.' using errcode='22023'; end if;
   if exists(select 1 from jsonb_array_elements(payload#>'{details,attendees}') a
     where jsonb_typeof(a)<>'object' or char_length(trim(coalesce(a->>'name','')))<1 or char_length(a->>'name')>80
-    or coalesce(a->>'age','') !~ '^[0-9]{1,3}
+     or coalesce(a->>'age','') !~ '^[0-9]{1,3}$') then raise exception 'Revisa los nombres y edades.' using errcode='22023'; end if;
+  if exists(select 1 from jsonb_array_elements(payload#>'{details,attendees}') a where (a->>'age')::int>120) then raise exception 'Revisa las edades.' using errcode='22023'; end if;
+  select count(*) into m from jsonb_array_elements(payload#>'{details,attendees}') a where (a->>'age')::int<18;
+  if jsonb_typeof(payload#>'{details,availability}') is distinct from 'array' then raise exception 'Indica tu disponibilidad.' using errcode='22023'; end if;
+  if jsonb_array_length(payload#>'{details,availability}')<1 or jsonb_array_length(payload#>'{details,availability}')>5
+    or exists(select 1 from jsonb_array_elements_text(payload#>'{details,availability}') a where a not in ('weekday_morning','weekday_afternoon','weekend_morning','weekend_afternoon','flexible')) then
+    raise exception 'Revisa la disponibilidad.' using errcode='22023'; end if;
+  if m>0 and (payload#>>'{details,guardian}' is distinct from 'true' or coalesce(payload#>>'{details,accompaniment}','') not in ('yes','no','undecided')) then raise exception 'Indica el acompañamiento y confirma que eres madre, padre o tutor legal.' using errcode='22023'; end if;
+  if char_length(coalesce(payload#>>'{details,needs}',''))>1500 then raise exception 'Resume las adaptaciones en un máximo de 1500 caracteres.' using errcode='22023'; end if;
+  if trim(coalesce(payload#>>'{details,needs}',''))<>'' and payload#>>'{details,needs_consent}' is distinct from 'true' then raise exception 'Autoriza el uso de las necesidades indicadas para preparar el taller.' using errcode='22023'; end if;
   if n is null or m is null or n<1 or n>30 or m<0 or m>n then raise exception 'Revisa el número de participantes.' using errcode='22023'; end if;
   select * into r from seven_pre.requests where workshop_id=target and user_id=actor for update;
   if action='update' then
@@ -89,40 +98,5 @@ begin
   insert into seven_admin.audit(actor,action,target,details) values(actor,'prereg_status',r.id,jsonb_build_object('before',r.status,'after',s));
  end if;
  return jsonb_build_object('ok',true);
-end; $function$
-) then raise exception 'Revisa los nombres y edades.' using errcode='22023'; end if;
-  if exists(select 1 from jsonb_array_elements(payload#>'{details,attendees}') a where (a->>'age')::int>120) then raise exception 'Revisa las edades.' using errcode='22023'; end if;
-  select count(*) into m from jsonb_array_elements(payload#>'{details,attendees}') a where (a->>'age')::int<18;
-  if jsonb_typeof(payload#>'{details,availability}') is distinct from 'array' then raise exception 'Indica tu disponibilidad.' using errcode='22023'; end if;
-  if jsonb_array_length(payload#>'{details,availability}')<1 or jsonb_array_length(payload#>'{details,availability}')>5
-    or exists(select 1 from jsonb_array_elements_text(payload#>'{details,availability}') a where a not in ('weekday_morning','weekday_afternoon','weekend_morning','weekend_afternoon','flexible')) then
-    raise exception 'Revisa la disponibilidad.' using errcode='22023'; end if;
-  if m>0 and (payload#>>'{details,guardian}' is distinct from 'true' or coalesce(payload#>>'{details,accompaniment}','') not in ('yes','no','undecided')) then raise exception 'Indica el acompañamiento y confirma que eres madre, padre o tutor legal.' using errcode='22023'; end if;
-  if char_length(coalesce(payload#>>'{details,needs}',''))>1500 then raise exception 'Resume las adaptaciones en un máximo de 1500 caracteres.' using errcode='22023'; end if;
-  if trim(coalesce(payload#>>'{details,needs}',''))<>'' and payload#>>'{details,needs_consent}' is distinct from 'true' then raise exception 'Autoriza el uso de las necesidades indicadas para preparar el taller.' using errcode='22023'; end if;
-
-  if n is null or m is null or n<1 or n>30 or m<0 or m>n then raise exception 'Revisa el número de participantes.' using errcode='22023'; end if;
-  select * into r from seven_pre.requests where workshop_id=target and user_id=actor for update;
-  if r.id is not null and r.status<>'cancelled' then return jsonb_build_object('ok',true,'already_exists',true); end if;
-  insert into seven_pre.requests(workshop_id,user_id,participants,minors) values(target,actor,n,m)
-  on conflict(workshop_id,user_id) do update set participants=excluded.participants,minors=excluded.minors,status='pending',privacy_accepted_at=clock_timestamp(),updated_at=clock_timestamp();
- elsif action='cancel' then
-  update seven_pre.requests set status='cancelled',updated_at=clock_timestamp() where workshop_id=target and user_id=actor;
- elsif action='admin_save' then
-  select * into r from seven_pre.requests where id=(payload->>'id')::uuid for update;
-  if r.updated_at is distinct from (payload->>'expected_updated_at')::timestamptz then raise exception 'La solicitud ha cambiado. Actualiza antes de guardar.' using errcode='40001'; end if;
-  s:=payload->>'status';
-  if s is null or s not in ('pending','confirmed','waitlist','cancelled') then raise exception 'Estado no válido.' using errcode='22023'; end if;
-  if s='confirmed' then
-   if w.starts_at is null or w.capacity is null then raise exception 'Confirma primero la fecha y el aforo del taller.' using errcode='22023'; end if;
-   select coalesce(sum(participants),0) into n from seven_pre.requests where workshop_id=target and status='confirmed' and id<>r.id;
-   n:=n+(select count(*) from public.workshop_registrations where workshop_id=target and status::text<>'cancelled');
-   if n+r.participants>w.capacity then raise exception 'No quedan plazas suficientes. Utiliza la lista de espera.' using errcode='22023'; end if;
-  end if;
-  update seven_pre.requests set status=s,updated_at=clock_timestamp() where id=r.id;
-  insert into seven_admin.audit(actor,action,target,details) values(actor,'prereg_status',r.id,jsonb_build_object('before',r.status,'after',s));
- end if;
- return jsonb_build_object('ok',true);
-end; $function$
-
+end; $function$;
 
