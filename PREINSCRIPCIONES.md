@@ -1,5 +1,19 @@
 # Preinscripciones a talleres
 
+## Actualización del 10 de diciembre de 2026
+
+La web se organiza en páginas independientes. `evento.html` presenta Pinceladas del Caos y enlaza a `cuenta.html#preinscripcion`. Los enlaces antiguos a secciones se conservan mediante `navigation.js`.
+
+El formulario recoge nombre de contacto, correo de cuenta, teléfono, nombre y edad de cada participante, disponibilidad, acompañamiento y representación de menores y necesidades opcionales. Los totales se calculan a partir de los participantes; quienes solo acompañan no cuentan. La actividad es gratuita, para todas las edades y de hasta 30 plazas por taller, sin fecha confirmada. La asistencia de menores sin acompañante depende de contar con los monitores y el equipo organizador necesarios.
+
+Los datos ampliados se guardan en la columna privada `seven_pre.requests.details`. El titular puede completar solicitudes anteriores y modificar sus datos; una solicitud confirmada no permite aumentar o reducir el total sin contactar con la organización. Las actualizaciones tienen control de concurrencia. La autorización explícita de necesidades se solicita por separado cuando se escribe texto. No se piden diagnósticos ni informes.
+
+Administración → Preinscripciones muestra contacto, participantes, disponibilidad, acompañamiento, fecha y necesidades. Solo el permiso Talleres da acceso a esa consulta. No se han ampliado permisos directos sobre tablas. La cuenta no carga Google Analytics aunque exista consentimiento previo.
+
+Validación: 41 pruebas DOM pasan y la compilación de producción termina correctamente en GitHub Actions. La comprobación estática revisa nueve páginas y enlaces. La migración `workshop_preinscription_details` se ha aplicado; una transacción revertida comprobó guardado, lectura del titular, bloqueo de actualización obsoleta, edad inválida, representación de menores, consentimiento de necesidades, rechazo del listado administrativo y del acceso directo a tablas para una cuenta normal. Tras revertir permanecen las tres solicitudes y tres participantes originales, sin datos ficticios.
+
+Los avisos por correo y las copias en Enviados de OVH/Zimbra siguen pendientes de configurar una conexión privada al buzón. No se han habilitado servicios de pago. Las secciones que siguen documentan la versión anterior; prevalece esta actualización para los campos del formulario, edición y navegación.
+
 La cuenta web no implica ser socio. Solo las cuentas con correo confirmado pueden enviar la solicitud. La persona adulta responsable indica el total de participantes que pintarán y cuántos son menores. No se piden nombres, edades exactas ni datos médicos de menores. Una cuenta gestiona una solicitud por taller; para ampliarla, cancela y vuelve a enviar el total, perdiendo cualquier confirmación anterior.
 
 La preinscripción es una petición pendiente y no reserva aforo. Se aceptan solicitudes de interés por encima del aforo; solo las confirmadas consumen plazas. La solicitud completa se confirma o queda en espera; no hay confirmaciones parciales de grupos.
@@ -29,3 +43,4 @@ Pruebas de interfaz automatizadas con datos simulados y comprobación SQL en una
 La revisión automática rechazó crear cuentas y un taller persistentes de prueba en la base activa por riesgo de residuos. No se crearon. Queda pendiente un recorrido completo de envío autenticado desde el navegador con una cuenta autorizada, así como repetir la entrega de correo de alta. La vista pública y el acceso obligatorio se revisan en navegador, incluyendo vista móvil. No equivale a una prueba en todos los dispositivos físicos.
 
 El asesor de seguridad mantiene el aviso previo de protección de contraseñas filtradas desactivada: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection. Las tablas privadas sin políticas de acceso directo se mantienen deliberadamente cerradas.
+

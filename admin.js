@@ -1,3 +1,4 @@
+import { availabilityLabels } from './preinscription-form.js';
 const permissionLabels = { members: 'Asociados y solicitudes', workshops: 'Talleres', resources: 'Recursos' };
 const statusLabels = { registered: 'Registrado', pending: 'Pendiente', active: 'Asociado activo', suspended: 'Suspendido', cancelled: 'Cancelado' };
 
@@ -181,6 +182,15 @@ export function createAdminPanel(root, client) {
         const card=element('article',undefined,'admin-card');
         card.append(element('h4',item.full_name),element('p',item.email),element('p',item.title),element('p',
           'Participantes: '+item.participants+' · Menores: '+item.minors+' · Estado: '+({pending:'Pendiente',confirmed:'Confirmada',waitlist:'En espera',cancelled:'Cancelada'}[item.status])));
+        card.append(element('p','Solicitud: '+new Date(item.created_at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})));
+        const detail=item.details;
+        if(detail){
+          card.append(element('p','Contacto: '+detail.contact_name+' · Teléfono: '+detail.phone));
+          const people=element('ul');for(const person of detail.attendees || [])people.append(element('li',person.name+' · '+person.age+' años'));card.append(people);
+          card.append(element('p','Disponibilidad: '+(detail.availability || []).map(k=>availabilityLabels[k] || k).join('; ')));
+          if(item.minors)card.append(element('p','Acompañamiento: '+({yes:'Sí',no:'No',undecided:'Por decidir'}[detail.accompaniment] || 'Sin indicar')));
+          if(detail.needs){const needs=element('details');needs.append(element('summary','Adaptaciones o necesidades indicadas'),element('p',detail.needs));card.append(needs);}
+        }else card.append(element('p','Solicitud anterior al formulario ampliado: datos pendientes de completar.'));
         for (const [value,label] of Object.entries({pending:'Dejar pendiente',confirmed:'Confirmar plaza',waitlist:'Lista de espera',cancelled:'Cancelar'})) {
           if(value!==item.status)card.append(button(label,()=>void save('preinscription_save',{id:item.id,status:value,expected_updated_at:item.updated_at},'¿Cambiar esta solicitud a '+label.toLowerCase()+'? La persona verá el cambio en su cuenta. No se envía un correo automático.').catch(fail)));
         }
@@ -245,3 +255,4 @@ export function createAdminPanel(root, client) {
     }
   };
 }
+
