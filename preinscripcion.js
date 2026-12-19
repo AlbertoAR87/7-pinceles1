@@ -4,9 +4,10 @@ export function createPreinscription(root, client, openAuth) {
   let user = null, revision = 0;
   const doc = root.ownerDocument;
   const node = (tag,text,cls) => {const e=doc.createElement(tag); if(text)e.textContent=text;if(cls)e.className=cls;return e;};
+  const notices=node('div','','preinscription-notices');
   const msg=node('p','','form-msg'); msg.setAttribute('role','status');
   const content=node('div');
-  root.append(msg,content);
+  root.append(notices,msg,content);
   function button(text,handler) {const b=node('button',text,'btn btn-small');b.type='button';b.addEventListener('click',handler);return b;}
   async function rpc(action,payload={}) {
     const stamp=revision;
@@ -19,18 +20,35 @@ export function createPreinscription(root, client, openAuth) {
     if(!user)return;
     const stamp=++revision;content.replaceChildren();msg.textContent='Cargando preinscripciones…';
     try {
-      const rows=await rpc('mine');if(stamp!==revision)return;
-      msg.textContent='';
+      const results=await Promise.allSettled([rpc('mine'),rpc('notifications')]);if(stamp!==revision)return;
+      if(results[0].status==='rejected')throw results[0].reason;
+      const rows=results[0].value;
+      notices.replaceChildren();
+      if(results[1].status==='fulfilled')renderNotifications(results[1].value);
+      else msg.textContent='No se pudieron consultar los avisos. Actualiza para confirmar el último estado.';
+      if(results[1].status==='fulfilled')msg.textContent='';
       if(!rows?.length)content.append(node('p','No hay preinscripciones disponibles.'));
       for(const row of rows||[])render(row);
     }catch(e){if(e.stale)return;msg.textContent=e.message;content.append(button('Reintentar',()=>void load()));}
   }
+  function renderNotifications(rows) {
+    if(!rows?.length)return;
+    notices.append(node('h4','Avisos de tus solicitudes'));
+    const labels={confirmed:'Tu plaza está confirmada.',waitlist:'Tu solicitud está en lista de espera.',rejected:'Tu solicitud no ha sido aceptada.',pending:'Tu solicitud vuelve a estar pendiente.',cancelled:'La preinscripción ha sido cancelada.'};
+    for(const notice of rows){
+      const card=node('article','','card');
+      card.append(node('strong',labels[notice.new_status]||'El estado de tu preinscripción ha cambiado.'));
+      if(notice.title)card.append(node('p',notice.title));
+      card.append(node('p','Actualizado: '+new Date(notice.created_at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})));
+      notices.append(card);
+    }
+  }
   function render(row) {
     const card=node('article','','card');card.append(node('h3',row.title));
-    const labels={pending:'Pendiente de confirmación',confirmed:'Plaza confirmada',waitlist:'En lista de espera',cancelled:'Cancelada'};
+    const labels={pending:'Pendiente de confirmación',confirmed:'Plaza confirmada',waitlist:'En lista de espera',rejected:'No aceptada',cancelled:'Cancelada'};
     card.append(node('p',row.starts_at?new Date(row.starts_at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'}):'Fecha y horario por confirmar.'));
     if(row.status)card.append(node('p',`Estado: ${labels[row.status]}. Participantes: ${row.participants}; menores: ${row.minors}.`));
-    if(row.status&&row.status!=='cancelled') {
+    if(row.status&&row.status!=='cancelled'&&row.status!=='rejected') {
       const edit=button(row.details?'Modificar datos':'Completar datos de la preinscripción',()=>{
         edit.disabled=true;
         const editor=createDetailsForm(doc,user,row.details || {attendees:Array.from({length:row.participants || 1},()=>({}))}), form=editor.form;
@@ -55,7 +73,7 @@ export function createPreinscription(root, client, openAuth) {
       });
       const keep=button('Mantener preinscripción',()=>{confirmation.hidden=true;cancel.hidden=false;cancel.focus();});
       confirmation.append(yes,keep);cancelArea.append(cancel,confirmation);card.append(cancelArea);
-    }else if(row.is_open) {
+    }else if(row.is_open&&row.status!=='rejected') {
       const editor=createDetailsForm(doc,user,row.details || {});
       const form=editor.form;
       const send=node('button','Enviar preinscripción','btn');send.type='submit';form.append(send);

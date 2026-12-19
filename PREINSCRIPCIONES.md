@@ -1,5 +1,13 @@
 # Preinscripciones a talleres
 
+## Actualización del 19 de diciembre de 2026
+
+La administración separa las solicitudes pendientes de las ya atendidas. El historial conserva aprobadas, rechazadas, puestas en espera y canceladas; permite buscar por nombre, correo o taller. Desde el historial se puede reabrir una solicitud como pendiente.
+
+Al aceptar, rechazar o cambiar la situación de una solicitud, la base de datos actualiza el estado y crea el aviso privado de la cuenta en la misma transacción. Si no se puede guardar el aviso, el cambio de estado tampoco se confirma. El solicitante verá la decisión y su fecha en «Mis preinscripciones»; no depende de un correo electrónico.
+
+La migración `preinscription_inbox_notifications` añade el estado de rechazo y el registro privado de avisos. El historial de la administración solo muestra las solicitudes atendidas, por lo que las solicitudes nuevas dejan de ocupar la bandeja de pendientes al resolverse.
+
 ## Actualización del 10 de diciembre de 2026
 
 La web se organiza en páginas independientes. `evento.html` presenta Pinceladas del Caos y enlaza a `cuenta.html#preinscripcion`. Los enlaces antiguos a secciones se conservan mediante `navigation.js`.
