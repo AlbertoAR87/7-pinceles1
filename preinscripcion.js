@@ -45,7 +45,7 @@ export function createPreinscription(root, client, openAuth) {
   }
   function render(row) {
     const card=node('article','','card');card.append(node('h3',row.title));
-    const labels={pending:'Inscripci\u00f3n pendiente',confirmed:'Inscripci\u00f3n confirmada',waitlist:'En lista de espera',rejected:'No aceptada',cancelled:'Cancelada'};
+    const labels={pending:'Pendiente de confirmación',confirmed:'Inscripci\u00f3n confirmada',waitlist:'En lista de espera',rejected:'No aceptada',cancelled:'Cancelada'};
     card.append(node('p',row.starts_at?new Date(row.starts_at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'}):'Fecha y horario por confirmar.'));
     if(row.status)card.append(node('p',`Estado: ${labels[row.status]}. Participantes: ${row.participants}; menores: ${row.minors}.`));
     if(row.status&&row.status!=='cancelled'&&row.status!=='rejected') {
@@ -55,7 +55,7 @@ export function createPreinscription(root, client, openAuth) {
         const send=node('button','Guardar datos','btn');send.type='submit';form.append(send);
         form.addEventListener('submit',async event=>{
           event.preventDefault();if(send.disabled||!form.reportValidity())return;
-          try{const values=editor.read();send.disabled=true;await rpc('update',{workshop_id:row.id,expected_updated_at:row.updated_at,...values});await load();}
+          try{form.querySelector('[name=availability]').checked=true;const values=editor.read();send.disabled=true;await rpc('update',{workshop_id:row.id,expected_updated_at:row.updated_at,...values});await load();}
           catch(error){if(!error.stale){msg.textContent=error.message;send.disabled=false;}}
         });
         form.append(button('Cerrar edición',()=>{form.remove();edit.disabled=false;}));card.append(form);
@@ -63,15 +63,15 @@ export function createPreinscription(root, client, openAuth) {
       if(!row.details)card.append(node('p','Tu solicitud está guardada. Completa los nuevos datos para ayudarnos a organizar el grupo.'));
       const stamp=revision;
       const cancelArea=node('div');
-      const cancel=button('Cancelar inscripción',()=>{cancel.hidden=true;confirmation.hidden=false;yes.focus();});
+      const cancel=button('Cancelar preinscripción',()=>{cancel.hidden=true;confirmation.hidden=false;yes.focus();});
       const confirmation=node('div');confirmation.hidden=true;
       confirmation.append(node('p','¿Cancelar esta inscripción para todos sus participantes?'));
-      const yes=button('Sí, cancelar mi inscripción',async e=>{
+      const yes=button('Sí, cancelar mi preinscripción',async e=>{
         e.target.disabled=true;keep.disabled=true;
         try{await rpc('cancel',{workshop_id:row.id});await load();if(stamp+1===revision)msg.textContent='Inscripción cancelada.';}
         catch(error){if(!error.stale){msg.textContent=error.message;e.target.disabled=false;keep.disabled=false;}}
       });
-      const keep=button('Mantener inscripción',()=>{confirmation.hidden=true;cancel.hidden=false;cancel.focus();});
+      const keep=button('Mantener preinscripción',()=>{confirmation.hidden=true;cancel.hidden=false;cancel.focus();});
       confirmation.append(yes,keep);cancelArea.append(cancel,confirmation);card.append(cancelArea);
     }else if(row.is_open&&row.status!=='rejected') {
       const editor=createDetailsForm(doc,user,row.details || {});
@@ -80,10 +80,10 @@ export function createPreinscription(root, client, openAuth) {
       let busy=false;
       form.addEventListener('submit',async event=>{
         event.preventDefault();if(busy||!form.reportValidity())return;
-        let values; try { values=editor.read(); } catch(error) { msg.textContent=error.message; return; }
+        let values; try { form.querySelector('[name=availability]').checked=true; values=editor.read(); } catch(error) { msg.textContent=error.message; return; }
         busy=true;send.disabled=true;form.setAttribute('aria-busy','true');msg.textContent='Enviando…';
         const owner=user?.id;
-        try{const result=await rpc('submit',{workshop_id:row.id,...values});await load();if(user?.id===owner)msg.textContent=result?.status==='confirmed'?'Inscripci\u00f3n confirmada. La plaza queda reservada.':result?.status==='waitlist'?'Aforo completo: te hemos a\u00f1adido a la lista de espera. Consulta aqu\u00ed tus avisos.':'Inscripci\u00f3n recibida. Consulta aqu\u00ed su estado.';}
+        try{const result=await rpc('submit',{workshop_id:row.id,...values});await load();if(user?.id===owner)msg.textContent=result?.status==='confirmed'?'Inscripci\u00f3n confirmada. La plaza queda reservada.':result?.status==='waitlist'?'Aforo completo: te hemos a\u00f1adido a la lista de espera. Consulta aqu\u00ed tus avisos.':'Preinscripción recibida. Consulta aquí su estado.';}
         catch(e){if(!e.stale)msg.textContent=e.message;}
         finally{busy=false;send.disabled=false;form.removeAttribute('aria-busy');}
       });card.append(form);

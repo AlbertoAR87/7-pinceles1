@@ -36,6 +36,7 @@ export function createDetailsForm(doc, user, saved = {}) {
     age.addEventListener('input', sync); sync(); if (focus) name.focus();
   }
   note('Actividad gratuita el sábado 16 de enero de 2027, de 11:00 a 13:00. Aforo máximo de 30 personas.');
+  const availability = check(form, 'Horario fijo del taller', 'availability'); availability.parentElement.hidden = true;
   const minorsArea = el('fieldset'); minorsArea.append(el('legend', '3. Acompañamiento de menores'));
   const label = el('label', '¿Tienes previsto acompañarles durante el taller?'), accompaniment = el('select'); accompaniment.name = 'accompaniment';
   for (const [value,text] of [['','Selecciona una opción'],['yes','Sí'],['no','No'],['undecided','Todavía no lo sé']]) { const o=el('option',text);o.value=value;accompaniment.append(o); }
@@ -60,6 +61,7 @@ export function createDetailsForm(doc, user, saved = {}) {
   for (const attendee of saved.attendees?.length ? saved.attendees : [{}]) addParticipant(attendee);
   return { form, read() {
     
+    if (!availability.checked) throw new Error('Marca al menos una opción de disponibilidad.');
     const attendees = rows.map(r => ({name:r.name.value.trim(),age:Number(r.age.value)}));
     if (attendees.some(a => !a.name)) throw new Error('Indica el nombre de cada participante.');
     const minors = attendees.filter(a => a.age < 18).length;
