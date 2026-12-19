@@ -201,7 +201,7 @@ export function createAdminPanel(root, client) {
           if(detail.needs){const needs=element('details');needs.append(element('summary','Adaptaciones o necesidades indicadas'),element('p',detail.needs));card.append(needs);}
         }else card.append(element('p','Solicitud anterior al formulario ampliado: datos pendientes de completar.'));
         const decisions = preinscriptionBucket === 'pending'
-          ? [['confirmed','Confirmar plaza'],['waitlist','Poner en espera'],['rejected','Rechazar solicitud']]
+          ? [['confirmed','Confirmar plaza'],['waitlist','Lista de espera'],['rejected','Rechazar solicitud']]
           : [['pending','Reabrir como pendiente']];
         for (const [value,label] of decisions) if(value!==item.status) card.append(button(label,()=>void save('preinscription_save',{id:item.id,status:value,expected_updated_at:item.updated_at},`¿${label} para ${item.full_name}? Se guardará el estado y aparecerá un aviso en su cuenta.`).catch(fail)));
         body.append(card);
@@ -265,4 +265,5 @@ export function createAdminPanel(root, client) {
     }
   };
 }
+
 
