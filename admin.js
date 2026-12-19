@@ -25,6 +25,7 @@ export function createAdminPanel(root, client) {
   let activeView = '';
   let offset = 0;
   let search = '';
+  let preinscriptionBucket = 'pending';
   let loadVersion = 0;
   let status, body, area, nav, toggle;
   const element = (tag, text, cls) => {
@@ -171,18 +172,26 @@ export function createAdminPanel(root, client) {
     const stamp = version;
     const view = activeView;
     body.replaceChildren(); message('Cargando…');
-    const rows = await rpc(view + '_list', { offset, search });
+    const rows = await rpc(view + '_list', { offset, search, ...(view === 'preinscriptions' ? { bucket: preinscriptionBucket } : {}) });
     if (stamp !== version || view !== activeView || request !== loadVersion) return;
     message('');
     if (view === 'workshops' || view === 'resources') body.append(button(view === 'workshops' ? 'Crear taller' : 'Crear recurso', () => { body.replaceChildren(editor(view)); body.querySelector('input')?.focus(); }));
     if (view === 'access') body.append(button('Dar acceso', () => { body.replaceChildren(accessEditor()); body.querySelector('input')?.focus(); }));
+    if (view === 'preinscriptions') {
+      const buckets = element('div', undefined, 'admin-nav admin-subnav');
+      for (const [key, label] of [['pending', 'Pendientes'], ['history', 'Historial']]) {
+        const tab = button(label, () => { preinscriptionBucket = key; offset = 0; for (const item of buckets.children) item.setAttribute('aria-pressed', String(item === tab)); void load().catch(fail); });
+        tab.setAttribute('aria-pressed', String(key === preinscriptionBucket)); buckets.append(tab);
+      }
+      body.append(buckets);
+    }
     if (!rows?.length) body.append(element('p', 'No hay registros en esta página.'));
     for (const item of rows || []) {
       if (view === 'preinscriptions') {
         const card=element('article',undefined,'admin-card');
         card.append(element('h4',item.full_name),element('p',item.email),element('p',item.title),element('p',
-          'Participantes: '+item.participants+' · Menores: '+item.minors+' · Estado: '+({pending:'Pendiente',confirmed:'Confirmada',waitlist:'En espera',cancelled:'Cancelada'}[item.status])));
-        card.append(element('p','Solicitud: '+new Date(item.created_at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})));
+          'Participantes: '+item.participants+' · Menores: '+item.minors+' · Estado: '+({pending:'Pendiente',confirmed:'Plaza confirmada',waitlist:'En espera',rejected:'No aceptada',cancelled:'Cancelada por el solicitante'}[item.status] || item.status)));
+        card.append(element('p',(preinscriptionBucket === 'pending' ? 'Recibida: ' : 'Último cambio: ')+new Date(preinscriptionBucket === 'pending' ? item.created_at : item.updated_at).toLocaleString('es-ES',{timeZone:'Europe/Madrid'})));
         const detail=item.details;
         if(detail){
           card.append(element('p','Contacto: '+detail.contact_name+' · Teléfono: '+detail.phone));
@@ -191,9 +200,10 @@ export function createAdminPanel(root, client) {
           if(item.minors)card.append(element('p','Acompañamiento: '+({yes:'Sí',no:'No',undecided:'Por decidir'}[detail.accompaniment] || 'Sin indicar')));
           if(detail.needs){const needs=element('details');needs.append(element('summary','Adaptaciones o necesidades indicadas'),element('p',detail.needs));card.append(needs);}
         }else card.append(element('p','Solicitud anterior al formulario ampliado: datos pendientes de completar.'));
-        for (const [value,label] of Object.entries({pending:'Dejar pendiente',confirmed:'Confirmar plaza',waitlist:'Lista de espera',cancelled:'Cancelar'})) {
-          if(value!==item.status)card.append(button(label,()=>void save('preinscription_save',{id:item.id,status:value,expected_updated_at:item.updated_at},'¿Cambiar esta solicitud a '+label.toLowerCase()+'? La persona verá el cambio en su cuenta. No se envía un correo automático.').catch(fail)));
-        }
+        const decisions = preinscriptionBucket === 'pending'
+          ? [['confirmed','Confirmar plaza'],['waitlist','Poner en espera'],['rejected','Rechazar solicitud']]
+          : [['pending','Reabrir como pendiente']];
+        for (const [value,label] of decisions) if(value!==item.status) card.append(button(label,()=>void save('preinscription_save',{id:item.id,status:value,expected_updated_at:item.updated_at},`¿${label} para ${item.full_name}? Se guardará el estado y aparecerá un aviso en su cuenta.`).catch(fail)));
         body.append(card);
       } else if (view === 'members') body.append(renderMember(item));
       else if (view === 'workshops' || view === 'resources') body.append(renderContent(item, view));
@@ -232,11 +242,11 @@ export function createAdminPanel(root, client) {
     if (access.is_owner) views.push(['access', 'Administradores'], ['audit', 'Historial']);
     activeView = views[0]?.[0] || '';
     for (const [key, label] of views) {
-      const tab = button(label, () => { activeView = key; offset = 0; search = ''; filterInput.value = ''; for (const item of nav.children) item.setAttribute('aria-pressed', String(item === tab)); void load().catch(fail); });
+      const tab = button(label, () => { activeView = key; offset = 0; search = ''; if(key === 'preinscriptions') preinscriptionBucket = 'pending'; filterInput.value = ''; for (const item of nav.children) item.setAttribute('aria-pressed', String(item === tab)); void load().catch(fail); });
       tab.setAttribute('aria-pressed', String(key === activeView)); nav.append(tab);
     }
     const filter = element('form', undefined, 'admin-filter');
-    const filterInput = field(filter, 'Buscar por nombre o título (asociados, talleres y recursos)', 'search', '', 'text', 120);
+    const filterInput = field(filter, 'Buscar por nombre, correo o taller', 'search', '', 'text', 120);
     submit(filter, 'Buscar / actualizar', async () => { search = filterInput.value.trim(); offset = 0; await load(); });
     status = element('p', undefined, 'form-msg'); status.setAttribute('role', 'status');
     body = element('div', undefined, 'admin-body');
