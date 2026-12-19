@@ -35,24 +35,23 @@ export function createDetailsForm(doc, user, saved = {}) {
     remove.addEventListener('click', () => { rows.splice(rows.indexOf(row), 1); group.remove(); sync(); add.focus(); });
     age.addEventListener('input', sync); sync(); if (focus) name.focus();
   }
-  form.append(el('h4', '3. Disponibilidad'));
-  note('Marca todas las opciones que te vengan bien. La actividad es gratuita, con fecha pendiente y un máximo de 30 personas por taller.');
-  const availability = Object.entries(availabilityLabels).map(([key, text]) => { const input = check(form, text, 'availability'); input.value = key; input.checked = saved.availability?.includes(key) || false; return input; });
-  const minorsArea = el('fieldset'); minorsArea.append(el('legend', '4. Acompañamiento de menores'));
+  note('Actividad gratuita el sábado 16 de enero de 2027, de 11:00 a 13:00. Aforo máximo de 30 personas.');
+  const availability = check(form, 'Horario fijo del taller', 'availability'); availability.parentElement.hidden = true;
+  const minorsArea = el('fieldset'); minorsArea.append(el('legend', '3. Acompañamiento de menores'));
   const label = el('label', '¿Tienes previsto acompañarles durante el taller?'), accompaniment = el('select'); accompaniment.name = 'accompaniment';
   for (const [value,text] of [['','Selecciona una opción'],['yes','Sí'],['no','No'],['undecided','Todavía no lo sé']]) { const o=el('option',text);o.value=value;accompaniment.append(o); }
   accompaniment.value = saved.accompaniment || ''; label.append(accompaniment); minorsArea.append(label);
   minorsArea.append(el('p', 'Las familias están invitadas a acompañar a los menores, aunque también podrán participar sin acompañante cuando contemos con los monitores y el equipo organizador necesarios.'));
   const guardian = check(minorsArea, 'Confirmo que soy su madre, padre o tutor legal.', 'guardian'); guardian.checked = saved.guardian === true; form.append(minorsArea);
-  form.append(el('h4', '5. Adaptaciones o necesidades especiales (opcional)'));
+  form.append(el('h4', '4. Adaptaciones o necesidades especiales (opcional)'));
   const needs = field(form, '¿Hay alguna adaptación o necesidad especial que debamos tener en cuenta?', 'needs', saved.needs || '', 'textarea', 1500); needs.rows = 4;
   note('Cuéntanos qué podemos hacer para facilitar tu participación o la de la persona que inscribes. No es necesario indicar diagnósticos ni aportar informes médicos.');
   const needsConsent = check(form, 'Autorizo expresamente a la organización a utilizar esta información, que puede revelar datos de salud, únicamente para preparar las adaptaciones del taller. Si corresponde a otra persona adulta, tengo su autorización.', 'needs_consent');
   const consentLabel = needsConsent.parentElement;
   const syncNeeds = () => { const present = Boolean(needs.value.trim()); consentLabel.hidden = !present; needsConsent.required = present; }; needs.addEventListener('input', syncNeeds); syncNeeds();
-  const accepted = check(form, 'He leído la información de privacidad y solicito el tratamiento de los datos para gestionar esta preinscripción. Soy mayor de edad. Entiendo que no garantiza una plaza ni implica hacerme socio.', 'accepted'); accepted.required = true;
+  const accepted = check(form, 'He le\u00eddo la informaci\u00f3n de privacidad y solicito el tratamiento de los datos para gestionar esta inscripci\u00f3n. Soy mayor de edad. Entiendo que la plaza se confirma mientras haya aforo y que, si se completa, pasar\u00e9 a la lista de espera. Esto no me hace socio.', 'accepted'); accepted.required = true;
   const privacy = el('a', 'Consultar privacidad'); privacy.href = 'privacidad.html#preinscripciones'; privacy.target = '_blank'; privacy.rel = 'noopener'; form.append(privacy);
-  note('Cuando tengamos una fecha propuesta, contactaremos contigo para confirmar tu disponibilidad y plaza.');
+  note('La plaza se confirma autom\u00e1ticamente si hay aforo. Si se completa, te a\u00f1adiremos a la lista de espera y recibir\u00e1s un aviso en tu cuenta.');
   function sync() {
     rows.forEach((r, i) => { r.legend.textContent = 'Participante ' + (i + 1); r.remove.disabled = rows.length === 1; });
     total.textContent = 'Total de participantes: ' + rows.length; add.disabled = rows.length >= 30;
@@ -61,10 +60,11 @@ export function createDetailsForm(doc, user, saved = {}) {
   add.addEventListener('click', () => addParticipant({}, true));
   for (const attendee of saved.attendees?.length ? saved.attendees : [{}]) addParticipant(attendee);
   return { form, read() {
-    if (!availability.some(i => i.checked)) throw new Error('Marca al menos una opción de disponibilidad.');
+    
+    if (!availability.checked) throw new Error('Marca al menos una opción de disponibilidad.');
     const attendees = rows.map(r => ({name:r.name.value.trim(),age:Number(r.age.value)}));
     if (attendees.some(a => !a.name)) throw new Error('Indica el nombre de cada participante.');
     const minors = attendees.filter(a => a.age < 18).length;
-    return { participants:attendees.length, minors, accepted:accepted.checked, details:{contact_name:contact.value.trim(),phone:phone.value.trim(),attendees,availability:availability.filter(i=>i.checked).map(i=>i.value),accompaniment:minors ? accompaniment.value : null,guardian:minors ? guardian.checked : false,needs:needs.value.trim(),needs_consent:Boolean(needs.value.trim() && needsConsent.checked)} };
+    return { participants:attendees.length, minors, accepted:accepted.checked, details:{contact_name:contact.value.trim(),phone:phone.value.trim(),attendees,availability:['weekend_morning'],accompaniment:minors ? accompaniment.value : null,guardian:minors ? guardian.checked : false,needs:needs.value.trim(),needs_consent:Boolean(needs.value.trim() && needsConsent.checked)} };
   }};
 }
