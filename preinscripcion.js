@@ -97,7 +97,7 @@ export function createPreinscription(root, client, openAuth) {
       const event=data?.find?.(row=>row.id===cta.dataset.workshop);
       const state=doc.querySelector('#evento .event-state');
       if(error||!event){if(state)state.textContent='CONSULTA LA DISPONIBILIDAD AL ACCEDER';return;}
-      if(state)state.textContent=event.is_open?'INSCRIPCIONES ABIERTAS · 1.ª EDICIÓ':'INSCRIPCIONES CERRADAS · 1.ª EDICIÓ';
+      if(state)state.textContent=event.is_open?'INSCRIPCIONES ABIERTAS · 1.ª EDICIÓN':'INSCRIPCIONES CERRADAS · 1.ª EDICIÓN';
       if(!event.is_open)cta.textContent='Consultar mi inscripción';
     }).catch(()=>{const state=doc.querySelector('#evento .event-state');if(state)state.textContent='CONSULTA LA DISPONIBILIDAD AL ACCEDER';});
   }
