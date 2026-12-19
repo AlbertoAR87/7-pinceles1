@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createPrivateCalendar } from './calendar.js';
-import { createPreinscription } from './preinscripcion.js?v=20261219-inbox';
-import { createAdminPanel } from './admin.js?v=20261219-inbox';
+import { createPreinscription } from './preinscripcion.js?v=20261219-registration';
+import { createAdminPanel } from './admin.js?v=20261219-registration';
 
 const SUPABASE_URL = "https://gboifuaaswbqumxxijed.supabase.co";
 const SUPABASE_KEY = "sb_publishable_b8DSnE44g2Amxx_1l2eK0w_ZKVlEGlK";
